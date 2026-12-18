@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#6b5b95">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="塔罗复盘">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>塔罗复盘笔记</title>
+<style>
+  :root{
+    --bg:#f7f5f2; --surface:#ffffff; --surface-2:#fbfaf8; --line:#e8e3dc;
+    --ink:#2f2c2a; --ink-2:#6b655f; --ink-3:#9a938c;
+    --accent:#6b5b95; --accent-soft:#efeaf6; --accent-ink:#4b3f70;
+    --gold:#b08d4f; --ok:#4f7d5e; --warn:#b0713a;
+    --radius:14px; --radius-sm:9px;
+    --serif:"Songti SC","Noto Serif SC",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+  button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit;}
+  button{cursor:pointer;}
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px 80px;}
+
+  header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;}
+  .top-inner{max-width:920px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand h1{font-family:var(--serif);font-size:20px;font-weight:600;margin:0;letter-spacing:.5px;}
+  .brand span{font-size:12px;color:var(--ink-3);}
+  nav.tabs{display:flex;gap:4px;flex-wrap:wrap;}
+  nav.tabs button{background:transparent;border:1px solid transparent;padding:7px 13px;border-radius:8px;color:var(--ink-2);font-size:13px;}
+  nav.tabs button:hover{background:var(--surface-2);color:var(--ink);}
+  nav.tabs button.active{background:var(--accent-soft);border-color:#ded5ee;color:var(--accent-ink);font-weight:600;}
+
+  .view{display:none;padding-top:26px;}
+  .view.active{display:block;}
+  .page-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap;}
+  .page-head h2{font-family:var(--serif);font-size:22px;margin:0;font-weight:600;}
+  .page-head .sub{color:var(--ink-3);font-size:12px;margin-top:2px;}
+
+  .btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:9px;color:var(--ink);font-size:13px;transition:.15s;}
+  .btn:hover{border-color:#cfc6bb;background:var(--surface-2);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn.primary:hover{background:#5c4d86;}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--ink-2);}
+  .btn.ghost:hover{background:var(--surface-2);}
+  .btn.danger{color:#a4443a;border-color:#e8cfca;}
+  .btn.danger:hover{background:#fbefed;}
+  .btn.sm{padding:5px 10px;font-size:12px;}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;}
+  .searchbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;}
+  .searchbar input{flex:1;padding:10px 13px;border:1px solid var(--line);border-radius:9px;background:var(--surface);outline:none;}
+  .searchbar input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+
+  .case-list{display:grid;gap:12px;}
+  .case{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;cursor:pointer;transition:.15s;}
+  .case:hover{border-color:#cfc6bb;transform:translateY(-1px);}
+  .case-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;}
+  .case-date{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2);}
+  .badge.cat{background:#f3efe8;border-color:#e6ddcd;color:var(--gold);}
+  .badge.done{background:#edf4ef;border-color:#d5e5da;color:var(--ok);}
+  .badge.pending{background:#faf1e9;border-color:#ecdcc8;color:var(--warn);}
+  .case-q{font-size:15px;font-weight:600;margin:2px 0 8px;}
+  .case-cards{display:flex;gap:6px;flex-wrap:wrap;}
+  .chip{font-size:11.5px;padding:3px 9px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);white-space:nowrap;}
+  .chip.rev{background:#f4ece9;color:#9a5340;}
+  .empty{text-align:center;padding:60px 20px;color:var(--ink-3);}
+  .empty .mark{font-family:var(--serif);font-size:40px;color:var(--line);margin-bottom:8px;}
+
+  .field{margin-bottom:16px;}
+  .date-wrap{position:relative;}
+  .date-wrap .date-display{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);outline:none;font-size:14px;color:var(--ink);cursor:text;}
+  .date-wrap .date-display.ph{color:var(--ink-3);}
+  .date-wrap input.date-native{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;border:none;cursor:pointer;}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:6px;letter-spacing:.3px;}
+  .field input,.field textarea,.field select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);outline:none;resize:vertical;}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .field textarea{min-height:96px;line-height:1.7;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;}
+  .hint{font-size:11px;color:var(--ink-3);margin-top:5px;}
+
+  .spread-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+  .spread-preset{font-size:12px;padding:5px 11px;border:1px solid var(--line);background:var(--surface);border-radius:20px;color:var(--ink-2);}
+  .spread-preset:hover{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft);}
+
+  .cardrow{display:grid;grid-template-columns:100px 1fr 74px 32px;gap:8px;align-items:center;margin-bottom:8px;}
+  .cardrow input,.cardrow select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);width:100%;outline:none;}
+  .cardrow input:focus,.cardrow select:focus{border-color:var(--accent);}
+  .rev-toggle{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);white-space:nowrap;}
+  .rev-toggle input{width:auto;}
+  .icon-btn{border:1px solid var(--line);background:var(--surface);width:32px;height:32px;border-radius:8px;color:var(--ink-3);font-size:16px;line-height:1;}
+  .icon-btn:hover{border-color:#d9a9a2;color:#a4443a;}
+
+  .form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);}
+
+  .detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px;}
+  .detail-head h2{font-family:var(--serif);font-size:21px;margin:0 0 4px;}
+  .section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;}
+  .section h3{font-size:13px;color:var(--ink-2);margin:0 0 12px;font-weight:600;letter-spacing:.4px;display:flex;align-items:center;gap:8px;}
+  .section h3 .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);}
+  .locked-note{background:#faf7f0;border:1px dashed #e4d8c4;border-radius:9px;padding:14px;text-align:center;color:var(--ink-2);font-size:13px;}
+  .interpret-text{white-space:pre-wrap;line-height:1.8;color:var(--ink);}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .cmp > div{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface-2);}
+  .cmp h4{margin:0 0 8px;font-size:12px;color:var(--ink-3);font-weight:600;letter-spacing:.4px;}
+  .cmp p{margin:0;white-space:pre-wrap;line-height:1.7;}
+  .score{display:flex;gap:6px;}
+  .score button{width:34px;height:34px;border:1px solid var(--line);background:var(--surface);border-radius:8px;color:var(--ink-2);}
+  .score button.sel{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  .card-tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;transition:.15s;}
+  .card-tile:hover{border-color:var(--accent);}
+  .card-tile.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);}
+  .card-tile .n{font-weight:600;font-size:13px;}
+  .card-tile.on .n{color:var(--accent-ink);}
+  .card-detail-hint{font-size:12px;color:var(--ink-3);margin-bottom:10px;}
+  .card-tile .n{font-weight:600;font-size:13px;}
+  .card-tile .m{font-size:11px;color:var(--ink-3);margin-top:3px;}
+  .card-detail{margin-top:14px;}
+  .mini-case{border-left:3px solid var(--accent-soft);padding:8px 0 8px 12px;margin-bottom:8px;font-size:13px;}
+  .mini-case .meta{font-size:11px;color:var(--ink-3);}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;}
+  .stat .num{font-family:var(--serif);font-size:28px;color:var(--accent-ink);line-height:1.2;}
+  .stat .lab{font-size:12px;color:var(--ink-3);margin-top:4px;}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12px;}
+  .bar-row .lab{width:78px;color:var(--ink-2);flex-shrink:0;}
+  .bar-track{flex:1;height:9px;background:var(--surface-2);border-radius:6px;overflow:hidden;border:1px solid var(--line);}
+  .bar-fill{height:100%;background:var(--accent);border-radius:6px;}
+  .bar-row .val{width:34px;text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;}
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:50;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .modal-bg{position:fixed;inset:0;background:rgba(40,36,33,.42);display:none;align-items:center;justify-content:center;z-index:60;padding:20px;}
+  .modal-bg.show{display:flex;}
+  .modal{background:var(--surface);border-radius:16px;padding:26px;max-width:440px;width:100%;}
+  .modal h3{font-family:var(--serif);font-size:18px;margin:0 0 10px;}
+  .modal p{color:var(--ink-2);font-size:13px;margin:0 0 20px;}
+  .modal .row{display:flex;gap:10px;justify-content:flex-end;}
+
+  .j-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;cursor:pointer;transition:.15s;}
+  .j-card:hover{border-color:#cfc6bb;}
+  .j-date{font-size:12px;color:var(--ink-3);}
+  .j-title{font-size:15px;font-weight:600;margin:6px 0;}
+  .j-body{font-size:13px;color:var(--ink-2);white-space:pre-wrap;line-height:1.7;}
+  @media(max-width:640px){
+    .grid2{grid-template-columns:1fr;}
+    .stat-grid{grid-template-columns:repeat(2,1fr);}
+    .cmp{grid-template-columns:1fr;}
+    .cardrow{grid-template-columns:1fr 1fr;gap:6px;}
+    .page-head h2{font-size:19px;}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><h1>塔罗复盘笔记</h1><span>本地 · 私密</span></div>
+    <nav class="tabs" id="tabs">
+      <button data-view="list" class="active">案例</button>
+      <button data-view="form">新建</button>
+      <button data-view="cards">按牌看</button>
+      <button data-view="stats">统计</button>
+      <button data-view="settings">设置</button>
+      <button data-view="journal">心得</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="view active" id="v-list">
+    <div class="page-head">
+      <div><h2>案例库</h2><div class="sub" id="list-sub"></div></div>
+      <button class="btn primary" data-action="new">新建案例</button>
+    </div>
+    <div class="searchbar"><input id="search" type="text" placeholder="搜索：客户代号、问题、牌名、解读内容…"></div>
+    <div class="case-list" id="case-list"></div>
+  </div>
+
+  <div class="view" id="v-form">
+    <div class="page-head"><div><h2 id="form-title">新建案例</h2><div class="sub">先记录当时的判断，事后回填结果，才能看出自己真实的准确率</div></div></div>
+    <div class="card">
+      <input type="hidden" id="f-id">
+      <div class="grid2">
+        <div class="field"><label>占卜日期</label><div class="date-wrap"><input id="f-date-display" class="date-display" type="text" readonly placeholder="选择日期"><input id="f-date" class="date-native" type="date"></div></div>
+        <div class="field"><label>客户代号</label><input id="f-client" type="text" placeholder="如：来访者A / 朋友L，请勿写真实姓名"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>问题类型</label><select id="f-category"></select></div>
+        <div class="field"><label>回访日期（用于提醒回填）</label><div class="date-wrap"><input id="f-followup-display" class="date-display" type="text" readonly placeholder="选择日期（可空）"><input id="f-followup" class="date-native" type="date"></div></div>
+      </div>
+      <div class="field"><label>占卜问题</label><input id="f-question" type="text" placeholder="例如：要不要接受这个 offer"></div>
+
+      <div class="field">
+        <label>牌阵</label>
+        <div class="spread-row" id="spread-row"></div>
+        <select id="f-spread"></select>
+      </div>
+
+      <div class="field">
+        <label>抽到的牌</label>
+        <div id="card-rows"></div>
+        <button class="btn sm" data-action="add-card">+ 添加一张牌</button>
+      </div>
+
+      <div class="field">
+        <label>当时的解读</label>
+        <textarea id="f-interpret" placeholder="逐张写下你的判断、直觉和整体结论。保存后会被冻结，防止事后改写。"></textarea>
+        <div class="hint">这一步是复盘的基石：先冻结判断，别让后来的结果倒过来污染它。</div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn ghost" data-action="cancel-form">取消</button>
+        <button class="btn primary" data-action="save-case">保存案例</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="v-detail">
+    <div id="detail-content"></div>
+  </div>
+
+  <div class="view" id="v-cards">
+    <div class="page-head"><div><h2>按牌看</h2><div class="sub">每张牌在你所有案例里的表现，点开就是你自己的牌义库</div></div></div>
+    <div class="card"><div class="card-grid" id="card-grid"></div></div>
+    <div class="card-detail" id="card-detail"></div>
+  </div>
+
+  <div class="view" id="v-stats">
+    <div class="page-head"><div><h2>统计</h2><div class="sub">只看已回填的案例，数据才有意义</div></div></div>
+    <div id="stats-content"></div>
+  </div>
+
+  <div class="view" id="v-settings">
+    <div class="page-head"><div><h2>设置</h2><div class="sub">所有数据只存在这台设备的浏览器里</div></div></div>
+    <div class="card" style="margin-bottom:14px;">
+      <h3 style="font-size:13px;color:var(--ink-2);margin:0 0 12px;">数据管理</h3>
+      <p style="color:var(--ink-2);font-size:13px;margin:0 0 16px;">当前有 <b id="setting-count">0</b>，占用约 <b id="setting-size">0</b> KB。建议定期导出备份。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn" data-action="export">导出备份（JSON）</button>
+        <button class="btn" data-action="import">导入备份</button>
+        <input type="file" id="import-file" accept="application/json" hidden>
+        <button class="btn" data-action="demo">载入示例数据</button>
+        <button class="btn danger" data-action="clear">清空全部数据</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:13px;color:var(--ink-2);margin:0 0 10px;">关于隐私</h3>
+      <p style="color:var(--ink-2);font-size:13px;margin:0;line-height:1.8;">
+        本工具是单个 HTML 文件，不需要联网、没有账号、不上传任何数据。案例保存在浏览器的本地存储中。<br>
+        换浏览器或清理浏览器数据会丢失记录，请务必用「导出备份」保存一份 JSON 文件。客户请只填代号。
+      </p>
+    </div>
+  </div>
+
+  <div class="view" id="v-journal">
+    <div class="page-head">
+      <div><h2>心得日记</h2><div class="sub" id="journal-sub"></div></div>
+      <button class="btn primary" data-action="journal-new">写心得</button>
+    </div>
+    <div class="searchbar"><input id="journal-search" type="text" placeholder="搜索心得标题或内容…"></div>
+    <div id="journal-list"></div>
+  </div>
+
+  <div class="view" id="v-journal-edit">
+    <div class="page-head"><div><h2>写心得</h2><div class="sub">随手记下你的心得体会，想写什么写什么</div></div></div>
+    <div class="card">
+      <input type="hidden" id="j-id">
+      <div class="field"><label>日期</label><div class="date-wrap"><input id="j-date-display" class="date-display" type="text" readonly placeholder="选择日期"><input id="j-date" class="date-native" type="date"></div></div>
+      <div class="field"><label>标题（可留空）</label><input id="j-title" type="text" placeholder="给这篇心得起个名字"></div>
+      <div class="field"><label>正文</label><textarea id="j-content" style="min-height:260px" placeholder="写下此刻的想法、感悟、经验…"></textarea></div>
+      <div class="form-actions">
+        <button class="btn danger" data-action="journal-delete" id="j-del-btn">删除</button>
+        <button class="btn ghost" data-action="journal-cancel">返回</button>
+        <button class="btn primary" data-action="journal-save">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3 id="modal-title">确认</h3>
+    <p id="modal-msg"></p>
+    <div class="row">
+      <button class="btn" data-action="modal-cancel">取消</button>
+      <button class="btn danger" data-action="modal-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY = "tarot_review_cases_v1";
+  var JKEY = "tarot_journal_notes_v1";
+  var CATEGORIES = ["感情","事业","财运","学业","人际","健康","其他"];
+  var TIMINGS = ["当天","一周内","一月内","更久以后","未应验 / 不确定"];
+  var SPREADS = {
+    "单张 · 每日指引":["指引"],
+    "三张 · 过去/现在/未来":["过去","现在","未来"],
+    "三张 · 身/心/灵":["身","心","灵"],
+    "二选一":["方案A","方案B","建议"],
+    "四张 · 现状/阻碍/根源/建议":["现状","阻碍","根源","建议"],
+    "五张 · 十字":["现状","阻碍","根源","过去","可能走向"],
+    "凯尔特十字（简）":["现状","挑战","潜意识","过去","未来","自我","环境","希望与恐惧","结果"]
+  };
+  var CARDS = ["愚者","魔术师","女祭司","皇后","皇帝","教皇","恋人","战车","力量","隐者","命运之轮","正义","倒吊人","死神","节制","恶魔","塔","星星","月亮","太阳","审判","世界"]
+    .concat(["A","2","3","4","5","6","7","8","9","10","侍从","骑士","王后","国王"].reduce(function(a,r){return a.concat(["权杖"+r,"圣杯"+r,"宝剑"+r,"星币"+r]);},[]));
+
+  var state = { view:"list", cases:[], editingId:null, draft:null, search:"", detailId:null, activeCard:null, selectedScore:0, revealInterpret:false, editingOutcome:false, outcomeDraft:null, journals:[], journalSearch:"", journalEditId:null, journalDraft:null };
+  var modalCallback = null;
+
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+  function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  function fmt(iso){return iso?iso.replace(/-/g,"."):"未填";}
+
+  function load(){
+    try{ var raw=localStorage.getItem(KEY); state.cases = raw?JSON.parse(raw):[]; }
+    catch(e){ state.cases=[]; }
+    try{ var jraw=localStorage.getItem(JKEY); state.journals = jraw?JSON.parse(jraw):[]; }
+    catch(e){ state.journals=[]; }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY,JSON.stringify(state.cases)); localStorage.setItem(JKEY,JSON.stringify(state.journals)); }
+    catch(e){ toast("保存失败：本地存储不可用"); }
+  }
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(t._t); t._t=setTimeout(function(){t.classList.remove("show");},1900);
+  }
+  function confirmBox(title,msg,cb){
+    $("modal-title").textContent=title; $("modal-msg").textContent=msg;
+    modalCallback=cb; $("modal-bg").classList.add("show");
+  }
+
+  function switchView(v){
+    state.view=v;
+    document.querySelectorAll(".view").forEach(function(el){el.classList.remove("active");});
+    $("v-"+v).classList.add("active");
+    document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("active",b.dataset.view===v||(v==="journal-edit"&&b.dataset.view==="journal"));});
+    render();
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+
+  function startNew(){
+    state.editingId=null;
+    state.draft={ date:today(), client:"", category:"感情", followup:"", question:"", spread:"三张 · 过去/现在/未来", cards:[{pos:"过去",name:"",reversed:false},{pos:"现在",name:"",reversed:false},{pos:"未来",name:"",reversed:false}], interpretation:"" };
+  }
+
+  function render(){ renderList(); renderForm(); renderDetail(); renderCards(); renderStats(); renderSettings(); renderJournal(); renderJournalEdit(); }
+
+  function filteredCases(){
+    var q=state.search.trim().toLowerCase();
+    if(!q) return state.cases.slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"");});
+    return state.cases.filter(function(c){
+      var hay=[c.client,c.question,c.category,c.interpretation,c.spread]
+        .concat((c.cards||[]).map(function(x){return x.name+" "+x.pos;}))
+        .join(" ").toLowerCase();
+      return hay.indexOf(q)>-1;
+    }).sort(function(a,b){return (b.date||"").localeCompare(a.date||"");});
+  }
+
+  function renderList(){
+    var list=filteredCases();
+    $("list-sub").textContent="共 "+state.cases.length+" 条记录"+(list.length!==state.cases.length?"，当前显示 "+list.length+" 条":"");
+    var box=$("case-list");
+    if(!list.length){
+      box.innerHTML='<div class="empty"><div class="mark">◇</div><div>'+(state.cases.length?"没有匹配的案例":"还没有案例，点右上角「新建案例」开始记录")+'</div></div>';
+      return;
+    }
+    box.innerHTML=list.map(function(c){
+      var done=!!c.outcome;
+      var cards=(c.cards||[]).map(function(x){
+        return '<span class="chip'+(x.reversed?" rev":"")+'">'+esc(x.name||"？")+(x.pos?" · "+esc(x.pos):"")+(x.reversed?"（逆）":"")+'</span>';
+      }).join("");
+      return '<div class="case" data-open="'+c.id+'">'
+        +'<div class="case-top"><span class="case-date">'+fmt(c.date)+'</span><div class="badges">'
+        +'<span class="badge cat">'+esc(c.category||"其他")+'</span>'
+        +'<span class="badge '+(done?"done":"pending")+'">'+(done?"已回填":"待回填")+'</span>'
+        +'</div></div>'
+        +'<div class="case-q">'+esc(c.question||"（未填写问题）")+(c.client?' <span style="font-weight:400;color:var(--ink-3);font-size:12px;">· '+esc(c.client)+'</span>':'')+'</div>'
+        +'<div class="case-cards">'+cards+'</div></div>';
+    }).join("");
+  }
+
+  function collectForm(){
+    if(!state.draft) return;
+    state.draft.date=$("f-date").value;
+    state.draft.client=$("f-client").value;
+    state.draft.category=$("f-category").value;
+    state.draft.followup=$("f-followup").value;
+    state.draft.question=$("f-question").value;
+    state.draft.spread=$("f-spread").value;
+    state.draft.interpretation=$("f-interpret").value;
+    var rows=$("card-rows").querySelectorAll(".cardrow");
+    state.draft.cards=Array.prototype.map.call(rows,function(r){
+      return { pos:r.querySelector(".f-pos").value, name:r.querySelector(".f-name").value, reversed:r.querySelector(".f-rev").checked };
+    });
+  }
+
+  function renderForm(){
+    var d=state.draft; if(!d) return;
+    $("form-title").textContent=state.editingId?"编辑案例（解读已冻结）":"新建案例";
+    $("f-id").value=state.editingId||"";
+    $("f-date").value=d.date||"";
+    $("f-date-display").value=d.date?fmt(d.date):"";
+    $("f-date-display").classList.toggle("ph",!d.date);
+    $("f-client").value=d.client||"";
+    $("f-followup").value=d.followup||"";
+    $("f-followup-display").value=d.followup?fmt(d.followup):"";
+    $("f-followup-display").classList.toggle("ph",!d.followup);
+    $("f-question").value=d.question||"";
+    $("f-interpret").value=d.interpretation||"";
+    $("f-category").innerHTML=CATEGORIES.map(function(c){return '<option'+(c===d.category?" selected":"")+'>'+c+'</option>';}).join("");
+    $("f-spread").innerHTML=Object.keys(SPREADS).map(function(s){return '<option'+(s===d.spread?" selected":"")+'>'+s+'</option>';}).join("");
+    $("spread-row").innerHTML=Object.keys(SPREADS).map(function(s){return '<button type="button" class="spread-preset" data-spread="'+esc(s)+'">'+esc(s)+'</button>';}).join("");
+    $("card-rows").innerHTML=d.cards.map(function(c,i){return cardRowHTML(c,i);}).join("");
+  }
+  function cardRowHTML(c,i){
+    var opts=CARDS.map(function(n){return '<option value="'+esc(n)+'">';}).join("");
+    return '<div class="cardrow">'
+      +'<input class="f-pos" list="pos-list" value="'+esc(c.pos)+'" placeholder="位置">'
+      +'<input class="f-name" list="card-list" value="'+esc(c.name)+'" placeholder="牌名">'
+      +'<label class="rev-toggle"><input class="f-rev" type="checkbox"'+(c.reversed?" checked":"")+'>逆位</label>'
+      +'<button type="button" class="icon-btn" data-action="del-card" data-i="'+i+'">×</button></div>';
+  }
+  function ensureDatalists(){
+    if($("card-list")) return;
+    var div=document.createElement("div");
+    div.innerHTML='<datalist id="card-list">'+CARDS.map(function(n){return '<option value="'+esc(n)+'">';}).join("")+'</datalist>'
+      +'<datalist id="pos-list">'+["过去","现在","未来","指引","现状","阻碍","根源","建议","结果","方案A","方案B"].map(function(n){return '<option value="'+n+'">';}).join("")+'</datalist>';
+    document.body.appendChild(div);
+  }
+
+  function findCase(id){return state.cases.filter(function(c){return c.id===id;})[0];}
+
+  function renderDetail(){
+    var box=$("detail-content");
+    var c=findCase(state.detailId);
+    if(!c){ box.innerHTML=""; return; }
+    var done=!!c.outcome;
+    var reveal=state.revealInterpret||(done&&!state.editingOutcome);
+    var cards=(c.cards||[]).map(function(x){
+      return '<span class="chip'+(x.reversed?" rev":"")+'">'+esc(x.name||"？")+(x.pos?" · "+esc(x.pos):"")+(x.reversed?"（逆）":"")+'</span>';
+    }).join("");
+
+    var interpretHTML = reveal
+      ? '<div class="interpret-text">'+esc(c.interpretation||"（未填写）")+'</div>'
+      : '<div class="locked-note">解读已冻结。先填写下方「结果回填」，提交后自动解锁对照。<br><button class="btn sm ghost" data-action="force-reveal" style="margin-top:8px;">只想查看，跳过回填</button></div>';
+
+    var outcomeHTML;
+    if(done && !state.editingOutcome){
+      outcomeHTML='<div class="cmp">'
+        +'<div><h4>当时的解读</h4><p>'+esc(c.interpretation||"（空）")+'</p></div>'
+        +'<div><h4>后来发生了什么</h4><p>'+esc(c.outcome.whatHappened||"（空）")+'</p></div></div>'
+        +'<div style="margin-top:14px;display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);">'
+        +'<div>方向准确度：<b style="color:var(--accent-ink);font-size:15px;">'+c.outcome.accuracy+' / 5</b></div>'
+        +'<div>应验时间：<b>'+esc(c.outcome.timing||"—")+'</b></div>'
+        +'</div>'
+        +(c.outcome.note?'<div class="hint" style="margin-top:10px;white-space:pre-wrap;">复盘笔记：'+esc(c.outcome.note)+'</div>':'')
+        +'<div style="margin-top:16px;text-align:right;"><button class="btn sm ghost" data-action="edit-outcome">修改回填</button></div>';
+    } else {
+      var od=state.outcomeDraft||{what:"",timing:"",note:""};
+      outcomeHTML='<div class="field"><label>后来实际发生了什么？（先写这个，再看解读）</label>'
+        +'<textarea id="o-what" placeholder="尽量写具体：发生了什么、和当时判断的差别在哪">'+esc(od.what)+'</textarea></div>'
+        +'<div class="field"><label>方向准确度</label><div class="score" id="o-score">'
+        +[1,2,3,4,5].map(function(n){return '<button type="button" data-score="'+n+'" class="'+(state.selectedScore===n?"sel":"")+'">'+n+'</button>';}).join("")
+        +'</div><div class="hint">1 = 完全相反，3 = 部分沾边，5 = 方向很准</div></div>'
+        +'<div class="field"><label>应验时间窗</label><select id="o-timing"><option value="">请选择</option>'
+        +TIMINGS.map(function(t){return '<option'+(od.timing===t?" selected":"")+'>'+t+'</option>';}).join("")+'</select></div>'
+        +'<div class="field"><label>复盘笔记（可选）</label><textarea id="o-note" style="min-height:64px;" placeholder="这类问题 / 这张牌，我下次要注意什么">'+esc(od.note)+'</textarea></div>'
+        +'<div style="text-align:right;"><button class="btn ghost sm" data-action="cancel-outcome">取消</button> <button class="btn primary sm" data-action="save-outcome">'+(state.editingOutcome?"保存修改":"提交回填并解锁解读")+'</button></div>';
+    }
+
+    box.innerHTML='<div class="detail-head"><div><h2>'+esc(c.question||"（未填写问题）")+'</h2>'
+      +'<div class="case-date">'+fmt(c.date)+(c.client?' · '+esc(c.client):'')+' · '+esc(c.category||"")+'</div></div>'
+      +'<div style="display:flex;gap:8px;"><button class="btn sm" data-action="edit-case">编辑</button><button class="btn sm danger" data-action="del-case">删除</button><button class="btn sm ghost" data-action="back-list">返回</button></div></div>'
+      +'<div class="section"><h3><span class="dot"></span>牌面</h3><div class="case-cards">'+cards+'</div>'
+      +(c.spread?'<div class="hint" style="margin-top:10px;">牌阵：'+esc(c.spread)+'</div>':'')+'</div>'
+      +'<div class="section"><h3><span class="dot"></span>当时的解读'+(done?'':' · 已冻结')+'</h3>'+interpretHTML+'</div>'
+      +'<div class="section"><h3><span class="dot"></span>结果回填</h3>'+outcomeHTML+'</div>';
+  }
+
+  function openDetail(id){
+    state.detailId=id; state.revealInterpret=false; state.selectedScore=0;
+    state.editingOutcome=false; state.outcomeDraft=null;
+    switchView("detail");
+  }
+
+  function renderCards(){
+    var map={};
+    state.cases.forEach(function(c){
+      (c.cards||[]).forEach(function(x){
+        var n=(x.name||"").trim(); if(!n) return;
+        if(!map[n]) map[n]={n:n,count:0,scores:[],reversed:0};
+        map[n].count++;
+        if(x.reversed) map[n].reversed++;
+        if(c.outcome&&c.outcome.accuracy) map[n].scores.push(c.outcome.accuracy);
+      });
+    });
+    var arr=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return b.count-a.count;});
+    $("card-grid").innerHTML=arr.length?arr.map(function(x){
+      var avg=x.scores.length?(x.scores.reduce(function(a,b){return a+b;},0)/x.scores.length).toFixed(1):"—";
+      return '<div class="card-tile'+(state.activeCard===x.n?' on':'')+'" data-card="'+esc(x.n)+'"><div class="n">'+esc(x.n)+'</div><div class="m">出现 '+x.count+' 次'+(x.reversed?' · 逆位 '+x.reversed:'')+' · 均分 '+avg+'</div></div>';
+    }).join(""):'<div class="empty" style="grid-column:1/-1;"><div class="mark">◇</div><div>还没有牌面记录</div><div style="margin-top:8px;font-size:12px;">先到「案例」新建一条带牌面的记录，或到「设置」载入示例数据，回来就能看了</div></div>';
+
+    var d=$("card-detail");
+    if(!state.activeCard){ d.innerHTML=""; return; }
+    var info=map[state.activeCard]; if(!info){d.innerHTML="";return;}
+    var rows=state.cases.filter(function(c){return (c.cards||[]).some(function(x){return x.name===state.activeCard;});})
+      .sort(function(a,b){return (b.date||"").localeCompare(a.date||"");})
+      .map(function(c){
+        var x=(c.cards||[]).filter(function(y){return y.name===state.activeCard;})[0];
+        return '<div class="mini-case"><div class="meta">'+fmt(c.date)+' · '+esc(x.pos||"未标位置")+(x.reversed?" · 逆位":"")+(c.outcome?" · 准确度 "+c.outcome.accuracy+"/5":" · 待回填")+'</div>'
+          +'<div>'+esc(c.question||"（无问题）")+'</div>'
+          +'<div class="meta" style="margin-top:4px;">'+esc((c.interpretation||"").slice(0,90))+((c.interpretation||"").length>90?"…":"")+'</div></div>';
+      }).join("");
+    d.innerHTML='<div class="card-detail-hint">点上方牌格查看它在你所有案例里的记录</div><div class="section"><h3><span class="dot"></span>'+esc(state.activeCard)+' · 全部记录（'+info.count+' 次）</h3>'+rows+'</div>';
+  }
+
+  function renderStats(){
+    var all=state.cases, filled=all.filter(function(c){return c.outcome&&c.outcome.accuracy;});
+    var avg=filled.length?(filled.reduce(function(a,c){return a+c.outcome.accuracy;},0)/filled.length).toFixed(2):"—";
+    var rate=all.length?Math.round(filled.length/all.length*100):0;
+    $("stats-content").innerHTML='<div class="stat-grid">'
+      +'<div class="stat"><div class="num">'+all.length+'</div><div class="lab">总案例</div></div>'
+      +'<div class="stat"><div class="num">'+filled.length+'</div><div class="lab">已回填</div></div>'
+      +'<div class="stat"><div class="num">'+rate+'%</div><div class="lab">回填率</div></div>'
+      +'<div class="stat"><div class="num">'+avg+'</div><div class="lab">平均准确度 / 5</div></div></div>'
+      +'<div class="card"><h3 style="font-size:13px;color:var(--ink-2);margin:0 0 14px;">准确度分布</h3>'
+      +barChart([1,2,3,4,5].map(function(n){
+          return { lab:n+" 分", val:filled.filter(function(c){return c.outcome.accuracy===n;}).length };
+        }))+'</div>'
+      +'<div class="card" style="margin-top:14px;"><h3 style="font-size:13px;color:var(--ink-2);margin:0 0 14px;">问题类型分布</h3>'
+      +barChart(CATEGORIES.map(function(cat){return { lab:cat, val:all.filter(function(c){return c.category===cat;}).length };}))+'</div>';
+  }
+  function barChart(data){
+    var max=Math.max.apply(null,data.map(function(d){return d.val;}).concat([1]));
+    return data.map(function(d){
+      return '<div class="bar-row"><span class="lab">'+esc(d.lab)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(d.val/max*100)+'%"></div></div><span class="val">'+d.val+'</span></div>';
+    }).join("");
+  }
+
+  function renderSettings(){
+    $("setting-count").textContent=state.cases.length+" 条案例 / "+state.journals.length+" 篇心得";
+    try{ $("setting-size").textContent=(new Blob([JSON.stringify(state.cases)+JSON.stringify(state.journals)]).size/1024).toFixed(1); }catch(e){ $("setting-size").textContent="?"; }
+  }
+
+  /* ==== actions ==== */
+  document.addEventListener("click",function(e){
+    var t=e.target.closest("button,[data-open],[data-card],[data-jid]");
+    if(!t) return;
+
+    if(t.dataset.view){ if(t.dataset.view==="form") startNew(); switchView(t.dataset.view); return; }
+    if(t.dataset.open){ openDetail(t.dataset.open); return; }
+    if(t.dataset.card){
+      state.activeCard=t.dataset.card;
+      renderCards();
+      var cd=$("card-detail");
+      if(cd && cd.innerHTML.trim() && cd.scrollIntoView){ cd.scrollIntoView({behavior:"smooth",block:"nearest"}); }
+      return;
+    }
+    if(t.dataset.jid){ openJournal(t.dataset.jid); return; }
+    if(t.dataset.spread){ applySpread(t.dataset.spread); return; }
+    if(t.dataset.score){ state.selectedScore=+t.dataset.score; renderDetail(); return; }
+    var a=t.dataset.action; if(!a) return;
+
+    switch(a){
+      case "new": startNew(); switchView("form"); break;
+      case "journal-new": startJournal(); switchView("journal-edit"); break;
+      case "journal-save": saveJournal(); break;
+      case "journal-delete": delJournal(); break;
+      case "journal-cancel": switchView("journal"); break;
+      case "add-card": collectForm(); state.draft.cards.push({pos:"",name:"",reversed:false}); renderForm(); break;
+      case "del-card": collectForm(); state.draft.cards.splice(+t.dataset.i,1); renderForm(); break;
+      case "cancel-form": switchView(state.editingId?"detail":"list"); break;
+      case "save-case": saveCase(); break;
+      case "back-list": switchView("list"); break;
+      case "edit-case": editCase(); break;
+      case "del-case": delCase(); break;
+      case "force-reveal": state.revealInterpret=true; renderDetail(); break;
+      case "save-outcome": saveOutcome(); break;
+      case "cancel-outcome": state.editingOutcome=false; state.outcomeDraft=null; state.selectedScore=0; renderDetail(); break;
+      case "edit-outcome": editOutcome(); break;
+      case "export": doExport(); break;
+      case "import": $("import-file").click(); break;
+      case "demo": loadDemo(); break;
+      case "clear": confirmBox("清空全部数据","这会删除所有案例和心得且无法恢复，建议先导出备份。确定继续吗？",function(){ state.cases=[]; state.journals=[]; save(); render(); toast("已清空"); }); break;
+      case "modal-cancel": $("modal-bg").classList.remove("show"); modalCallback=null; break;
+      case "modal-ok": { var cb=modalCallback; $("modal-bg").classList.remove("show"); modalCallback=null; if(cb) cb(); break; }
+    }
+  });
+
+  function applySpread(name){
+    collectForm();
+    state.draft.spread=name;
+    var positions=SPREADS[name]||[];
+    var cards=positions.map(function(p){return {pos:p,name:"",reversed:false};});
+    if(!cards.length) cards=[{pos:"",name:"",reversed:false}];
+    state.draft.cards=cards;
+    renderForm();
+  }
+
+  function saveCase(){
+    collectForm();
+    var d=state.draft;
+    if(!(d.cards||[]).some(function(x){return x.name.trim();})){ toast("至少填写一张牌"); return; }
+    if(state.editingId){
+      var c=findCase(state.editingId);
+      if(c){ c.date=d.date;c.client=d.client;c.category=d.category;c.followup=d.followup;c.question=d.question;c.spread=d.spread;c.cards=d.cards;c.interpretation=d.interpretation; }
+      toast("案例已更新（解读仍保持原样）");
+    } else {
+      state.cases.push({ id:uid(), createdAt:new Date().toISOString(), date:d.date, client:d.client, category:d.category, followup:d.followup, question:d.question, spread:d.spread, cards:d.cards, interpretation:d.interpretation, outcome:null });
+      toast("案例已保存，解读已冻结");
+    }
+    save(); render(); switchView("list");
+  }
+
+  function editCase(){
+    var c=findCase(state.detailId); if(!c) return;
+    state.editingId=c.id;
+    state.draft={ date:c.date,client:c.client,category:c.category,followup:c.followup,question:c.question,spread:c.spread,cards:JSON.parse(JSON.stringify(c.cards||[])),interpretation:c.interpretation };
+    switchView("form");
+  }
+  function delCase(){
+    var c=findCase(state.detailId); if(!c) return;
+    confirmBox("删除案例","确定删除这条记录吗？无法恢复。",function(){
+      state.cases=state.cases.filter(function(x){return x.id!==c.id;});
+      state.detailId=null; save(); render(); switchView("list"); toast("已删除");
+    });
+  }
+  function saveOutcome(){
+    var what=$("o-what").value.trim();
+    var timing=$("o-timing").value;
+    if(!what){ toast("请先写实际发生了什么"); return; }
+    if(!state.selectedScore){ toast("请选择方向准确度"); return; }
+    if(!timing){ toast("请选择应验时间"); return; }
+    var c=findCase(state.detailId); if(!c) return;
+    c.outcome={ whatHappened:what, accuracy:state.selectedScore, timing:timing, note:$("o-note").value.trim(), filledAt:new Date().toISOString() };
+    save(); render();
+    if(state.editingOutcome){ toast("回填已更新"); }
+    else { toast("已回填，解读已解锁对照"); }
+    state.editingOutcome=false; state.outcomeDraft=null;
+  }
+  function editOutcome(){
+    var c=findCase(state.detailId); if(!c||!c.outcome) return;
+    state.editingOutcome=true;
+    state.selectedScore=c.outcome.accuracy||0;
+    state.outcomeDraft={ what:c.outcome.whatHappened||"", timing:c.outcome.timing||"", note:c.outcome.note||"" };
+    renderDetail();
+  }
+
+  /* ==== 心得日记 ==== */
+  function journalBlank(){ return { date:today(), title:"", content:"" }; }
+  function startJournal(){ state.journalEditId=null; state.journalDraft=journalBlank(); renderJournalEdit(); }
+  function openJournal(id){
+    var j=state.journals.filter(function(x){return x.id===id;})[0];
+    if(!j) return;
+    state.journalEditId=id;
+    state.journalDraft={ date:j.date, title:j.title||"", content:j.content||"" };
+    switchView("journal-edit");
+  }
+  function delJournal(){
+    if(!state.journalEditId) return;
+    confirmBox("删除心得","确定删除这篇心得吗？无法恢复。",function(){
+      state.journals=state.journals.filter(function(x){return x.id!==state.journalEditId;});
+      state.journalEditId=null; save(); render(); switchView("journal"); toast("已删除");
+    });
+  }
+  function collectJournal(){
+    if(!state.journalDraft) return;
+    var dateEl=document.getElementById('j-date');
+    var titleEl=document.getElementById('j-title');
+    var contentEl=document.getElementById('j-content');
+    state.journalDraft.date=dateEl?dateEl.value:'';
+    state.journalDraft.title=titleEl?titleEl.value:'';
+    state.journalDraft.content=contentEl?contentEl.value:'';
+  }
+  function saveJournal(){
+    collectJournal();
+    var d=state.journalDraft;
+    if(!(d.content||"").trim()){ toast("正文还没写呢"); return; }
+    if(state.journalEditId){
+      state.journals=state.journals.map(function(j){
+        if(j.id!==state.journalEditId) return j;
+        return { id:j.id, createdAt:j.createdAt, updatedAt:new Date().toISOString(), date:d.date, title:d.title, content:d.content };
+      });
+      toast("心得已更新");
+    } else {
+      state.journals.push({ id:uid(), createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), date:d.date, title:d.title, content:d.content });
+      toast("心得已保存");
+    }
+    save(); render(); switchView("journal");
+  }
+  function renderJournal(){
+    var box=$("journal-list"); if(!box) return;
+    $("journal-sub").textContent="共 "+state.journals.length+" 篇";
+    var q=(state.journalSearch||"").trim().toLowerCase();
+    var list=state.journals.slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"");}).filter(function(j){
+      if(!q) return true;
+      return ((j.title||"")+" "+(j.content||"")).toLowerCase().indexOf(q)>-1;
+    });
+    if(!list.length){
+      box.innerHTML='<div class="empty"><div class="mark">◇</div><div>'+(state.journals.length?"没有匹配的心得":"还没有心得，点右上角「写心得」开始")+'</div></div>';
+      return;
+    }
+    box.innerHTML=list.map(function(j){
+      var body=j.content||"";
+      var brief=body.length>140?body.slice(0,140)+"…":body;
+      return '<div class="j-card" data-jid="'+j.id+'">'
+        +'<div class="j-date">'+fmt(j.date)+'</div>'
+        +(j.title?'<div class="j-title">'+esc(j.title)+'</div>':'')
+        +'<div class="j-body">'+esc(brief)+'</div></div>';
+    }).join("");
+  }
+  function renderJournalEdit(){
+    var d=state.journalDraft; if(!d) return;
+    $("j-id").value=state.journalEditId||"";
+    $("j-date").value=d.date||"";
+    $("j-date-display").value=d.date?fmt(d.date):"";
+    $("j-date-display").classList.toggle("ph",!d.date);
+    $("j-title").value=d.title||"";
+    $("j-content").value=d.content||"";
+    $("j-del-btn").style.display=state.journalEditId?"inline-block":"none";
+  }
+
+  function doExport(){
+    var blob=new Blob([JSON.stringify({app:"塔罗复盘笔记",version:1,exportedAt:new Date().toISOString(),cases:state.cases,journals:state.journals},null,2)],{type:"application/json"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a"); a.href=url; a.download="塔罗复盘备份_"+today()+".json"; a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    toast("备份已下载");
+  }
+
+  function loadDemo(){
+    confirmBox("载入示例数据","会在现有记录之外追加 3 条示例案例，方便你先看看效果。确定吗？",function(){
+      var demos=[
+        { id:uid(),createdAt:new Date().toISOString(),date:"2026-11-20",client:"来访者A",category:"事业",followup:"2026-12-20",question:"要不要跳槽去新公司",spread:"三张 · 过去/现在/未来",cards:[{pos:"过去",name:"星币八",reversed:false},{pos:"现在",name:"宝剑二",reversed:true},{pos:"未来",name:"星星",reversed:false}],interpretation:"过去投入很多但回报有限；现在逆位宝剑二说明来访者其实已有答案却回避决策；未来星星指向希望，建议跟进机会。",outcome:{whatHappened:"两周后接受了新 offer，目前适应良好，薪资和发展确实更好。",accuracy:5,timing:"一月内",note:"逆位宝剑二在事业问题上常是'已知答案却犹豫'，这个判断很准，可以继续沿用。",filledAt:new Date().toISOString()} },
+        { id:uid(),createdAt:new Date().toISOString(),date:"2026-12-01",client:"朋友L",category:"感情",followup:"2026-12-31",question:"和对方还有没有可能",spread:"三张 · 身/心/灵",cards:[{pos:"身",name:"圣杯六",reversed:false},{pos:"心",name:"月亮",reversed:true},{pos:"灵",name:"审判",reversed:false}],interpretation:"身体层面念旧、有回忆牵绊；月亮逆位表示迷雾正在散去，看到真相；审判正位暗示会有一次重要对话或重新评估。",outcome:{whatHappened:"确实有一次长谈，但对方明确表示想保持朋友关系。方向对，细节偏乐观。",accuracy:3,timing:"一周内",note:"审判在这里更像'摊牌'而非'复合'。感情问题中审判要小心解读为关系 Restart。",filledAt:new Date().toISOString()} },
+        { id:uid(),createdAt:new Date().toISOString(),date:"2026-12-10",client:"来访者B",category:"财运",followup:"2027-01-10",question:"这个项目能不能回款",spread:"单张 · 每日指引",cards:[{pos:"指引",name:"权杖四",reversed:true}],interpretation:"逆位权杖四提示庆祝延后、阶段性成果未落地，回款可能拖延，需主动跟进。",outcome:null }
+      ];
+      state.cases=state.cases.concat(demos); save(); render(); switchView("list"); toast("已载入 3 条示例");
+    });
+  }
+
+  $("import-file").addEventListener("change",function(e){
+    var f=e.target.files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var data=JSON.parse(r.result);
+        var incoming=Array.isArray(data)?data:data.cases;
+        if(!Array.isArray(incoming)) throw new Error("格式不对");
+        var jin=Array.isArray(data)?[]:(data.journals||[]);
+        confirmBox("导入备份","将导入 "+incoming.length+" 条案例"+(jin.length?"和 "+jin.length+" 篇心得":"")+"并合并。确定吗？",function(){
+          incoming.forEach(function(c){ if(!c.id) c.id=uid(); });
+          jin.forEach(function(j){ if(!j.id) j.id=uid(); });
+          state.cases=state.cases.concat(incoming);
+          state.journals=state.journals.concat(jin);
+          save(); render(); toast("导入完成");
+        });
+      }catch(err){ toast("导入失败：文件不是有效的备份"); }
+      e.target.value="";
+    };
+    r.readAsText(f);
+  });
+
+  $("search").addEventListener("input",function(e){ state.search=e.target.value; renderList(); });
+  $("journal-search").addEventListener("input",function(e){ state.journalSearch=e.target.value; renderJournal(); });
+  $("f-spread").addEventListener("change",function(e){ applySpread(e.target.value); });
+  $("f-date").addEventListener("change",function(e){
+    $("f-date-display").value=e.target.value?fmt(e.target.value):"";
+    $("f-date-display").classList.toggle("ph",!e.target.value);
+  });
+  $("f-followup").addEventListener("change",function(e){
+    $("f-followup-display").value=e.target.value?fmt(e.target.value):"";
+    $("f-followup-display").classList.toggle("ph",!e.target.value);
+  });
+  $("j-date").addEventListener("change",function(e){
+    $("j-date-display").value=e.target.value?fmt(e.target.value):"";
+    $("j-date-display").classList.toggle("ph",!e.target.value);
+  });
+
+  load(); ensureDatalists(); startNew(); state.journalDraft=journalBlank(); render();
+
+  // PWA: 注册 service worker，支持离线打开
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
